@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Next.js
+node_modules/
+apps/web/.next/
+apps/web/out/
+*.tsbuildinfo
+
+# Env & local artifacts
+.env
+.env.local
+.env.*.local
+*.xlsx
+*.csv
+!apps/api/tests/**/*.csv
+
+# Logs & OS
+*.log
+.DS_Store

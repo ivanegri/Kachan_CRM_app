@@ -1,0 +1,56 @@
+# Overlay para desenvolvimento e testes locais completos sem Supabase externo.
+# Uso: docker compose -f docker-compose.yml -f docker-compose.local-db.yml up --build
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kachan_crm_postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "54322:5432"
+    volumes:
+      - postgres_local_data:/var/lib/postgresql/data
+      - ./supabase/local_auth_stub.sql:/docker-entrypoint-initdb.d/01_local_auth_stub.sql:ro
+      - ./supabase/migrations/001_initial_schema.sql:/docker-entrypoint-initdb.d/02_initial_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
+      ALLOW_LOCAL_DEV_AUTH: "true"
+      DRY_RUN_MODE: "true"
+      CORS_ORIGINS: http://localhost:3000,http://localhost:3010
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/postgres
+      ALLOW_LOCAL_DEV_AUTH: "true"
+      DRY_RUN_MODE: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      args:
+        NEXT_PUBLIC_LOCAL_DEV_MODE: "true"
+    environment:
+      NEXT_PUBLIC_LOCAL_DEV_MODE: "true"
+
+volumes:
+  postgres_local_data:
